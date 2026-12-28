@@ -35,6 +35,7 @@ void sendMAVLinkTelemetryToBackpack(uint8_t *) {}
 #include "CRSFParser.h"
 #include "CRSFRouter.h"
 #include "MAVLink.h"
+#include "TXBackpackConnector.h"
 #include "TXModuleEndpoint.h"
 #include "TXOTAConnector.h"
 #include "TXUSBConnector.h"
@@ -109,6 +110,7 @@ CRSFRouter crsfRouter;
 TXModuleEndpoint crsfTransmitter;
 TXOTAConnector otaConnector;
 TXUSBConnector usbConnector;
+TXBackpackConnector backpackConnector;
 CRSFParser crsfParser;
 
 device_affinity_t ui_devices[] = {
@@ -1092,6 +1094,11 @@ static void ParseMSPData(const uint8_t *buf, uint16_t size)
 {
   for (uint16_t i = 0; i < size; ++i)
   {
+    // CRSF frames from the backpack are only looked for between MSP packets
+    if (msp.isIdle() && backpackConnector.processByte(buf[i]))
+    {
+      continue;
+    }
     if (msp.processReceivedByte(buf[i]))
     {
       ProcessMSPPacket(millis(), msp.getReceivedPacket());
@@ -1439,6 +1446,7 @@ void setup()
       crsfRouter.addConnector(&otaConnector);
       crsfRouter.addEndpoint(&crsfTransmitter);
       crsfRouter.addConnector(&usbConnector);
+      crsfRouter.addConnector(&backpackConnector);
 
       // When a CRSF handset is detected, it will add itself to the router
       handset->registerCallbacks(UARTconnected, firmwareOptions.is_airport ? nullptr : UARTdisconnected);

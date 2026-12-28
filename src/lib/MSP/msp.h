@@ -90,6 +90,7 @@ public:
     bool            processReceivedByte(uint8_t c);
     mspPacket_t*    getReceivedPacket();
     void            markPacketReceived();
+    bool            isIdle() const { return m_inputState == MSP_IDLE; }
     static bool     sendPacket(mspPacket_t* packet, Stream* port);
 
 private:
